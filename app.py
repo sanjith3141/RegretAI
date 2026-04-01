@@ -52,6 +52,33 @@ st.markdown("""
     margin-bottom: 10px;
 }
 
+.section-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 12px;
+    display: block;
+}
+
+.selection-display {
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 16px;
+    border: 2px solid #1d4ed8;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.selection-display.empty {
+    background-color: #f9fafb;
+    color: #9ca3af;
+    border-color: #d1d5db;
+    box-shadow: none;
+}
+
 /* Result Section Styles */
 .result-header {
     text-align: center;
@@ -293,21 +320,74 @@ st.markdown(f"<div class='range-text'>Range: {RANGES['income'][0]} - {RANGES['in
 savings = st.number_input("Savings (INR)", min_value=0)
 st.markdown(f"<div class='range-text'>Range: {RANGES['savings'][0]} - {RANGES['savings'][1]}</div>", unsafe_allow_html=True)
 
-category = st.selectbox(
-    "Category",
-    ["electronics", "clothing", "grocery", "luxury", "education", "subscriptions"]
-)
+# Initialize session state
+if 'category' not in st.session_state:
+    st.session_state.category = None
+if 'urgency' not in st.session_state:
+    st.session_state.urgency = None
+if 'mood' not in st.session_state:
+    st.session_state.mood = None
+
+# Category Selection
+st.markdown('<label class="section-label">Category</label>', unsafe_allow_html=True)
+category_options = ["Electronics", "Clothing", "Grocery", "Luxury", "Education", "Subscriptions"]
+category_cols = st.columns(6)
+
+for idx, option in enumerate(category_options):
+    with category_cols[idx]:
+        if st.button(option, key=f"cat_{option}", use_container_width=True):
+            st.session_state.category = option.lower()
+
+# Display selected category
+if st.session_state.category:
+    st.markdown(f'<div class="selection-display">✓ Selected: {st.session_state.category.capitalize()}</div>', unsafe_allow_html=True)
+else:
+    st.markdown('<div class="selection-display empty">Select a category</div>', unsafe_allow_html=True)
+
+category = st.session_state.category
 
 discount = st.slider("Discount (%)", 0, 80)
 
+# Urgency Selection
+st.markdown('<label class="section-label">Urgency</label>', unsafe_allow_html=True)
+urgency_options = ["Low", "Medium", "High"]
 urgency_map = {"Low": 1, "Medium": 2, "High": 3}
-urgency = urgency_map[st.selectbox("Urgency", list(urgency_map.keys()))]
+urgency_cols = st.columns(3)
+
+for idx, option in enumerate(urgency_options):
+    with urgency_cols[idx]:
+        if st.button(option, key=f"urg_{option}", use_container_width=True):
+            st.session_state.urgency = option
+
+# Display selected urgency
+if st.session_state.urgency:
+    st.markdown(f'<div class="selection-display">✓ Selected: {st.session_state.urgency}</div>', unsafe_allow_html=True)
+else:
+    st.markdown('<div class="selection-display empty">Select urgency level</div>', unsafe_allow_html=True)
+
+urgency = urgency_map.get(st.session_state.urgency, None) if st.session_state.urgency else None
 
 brand = st.slider("Brand Importance", 1, 5)
 peer = st.slider("Peer Influence", 1, 10)
 
+# Mood Selection
+st.markdown('<label class="section-label">Mood</label>', unsafe_allow_html=True)
+mood_options = ["Sad", "Neutral", "Happy"]
 mood_map = {"Sad": 0, "Neutral": 1, "Happy": 2}
-mood = mood_map[st.selectbox("Mood", list(mood_map.keys()))]
+mood_cols = st.columns(3)
+
+for idx, option in enumerate(mood_options):
+    with mood_cols[idx]:
+        if st.button(option, key=f"mood_{option}", use_container_width=True):
+            st.session_state.mood = option
+
+# Display selected mood
+if st.session_state.mood:
+    st.markdown(f'<div class="selection-display">✓ Selected: {st.session_state.mood}</div>', unsafe_allow_html=True)
+else:
+    st.markdown('<div class="selection-display empty">Select your mood</div>', unsafe_allow_html=True)
+
+mood = mood_map.get(st.session_state.mood, None) if st.session_state.mood else None
 
 impulsiveness = st.slider("Impulsiveness", 1, 10)
 research = st.slider("Research Level (1-10)", 1, 10)
@@ -317,7 +397,20 @@ st.markdown('</div>', unsafe_allow_html=True)
 # =========================
 # PREDICT
 # =========================
-if st.button("Predict"):
+if st.button("Predict", use_container_width=True):
+
+    # Validate selections
+    if category is None:
+        st.error("❌ Please select a category")
+        st.stop()
+    
+    if urgency is None:
+        st.error("❌ Please select urgency level")
+        st.stop()
+    
+    if mood is None:
+        st.error("❌ Please select a mood")
+        st.stop()
 
     out_of_range = []
 
